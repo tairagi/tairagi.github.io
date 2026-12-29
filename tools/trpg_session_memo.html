@@ -1,0 +1,1075 @@
+<!DOCTYPE html>
+<html lang="ja" class="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TRPGセッション 一覧管理</title>
+<style>
+  :root {
+    --bg: #f4f6fa;
+    --surface: #ffffff;
+    --surface-sub: #eef2f7;
+    --border: #d5dce6;
+    --text: #1e2430;
+    --text-muted: #64748b;
+    --primary: #4f46e5;
+    --primary-hover: #4338ca;
+    --accent: #0ea5e9;
+    --danger: #ef4444;
+    --success: #10b981;
+    --warning: #f59e0b;
+    --radius: 10px;
+    color-scheme: light;
+  }
+
+  html.dark {
+    --bg: #0f1219;
+    --surface: #171b26;
+    --surface-sub: #1f2533;
+    --border: #2c3549;
+    --text: #f1f5f9;
+    --text-muted: #94a3b8;
+    --primary: #6366f1;
+    --primary-hover: #4f46e5;
+    --accent: #38bdf8;
+    --danger: #f87171;
+    --success: #34d399;
+    --warning: #fbbf24;
+    color-scheme: dark;
+  }
+
+  *, *::before, *::after {
+    box-sizing: border-box;
+  }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    font-family: -apple-system, BlinkMacSystemFont, "Hiragino Kaku Gothic ProN", "Yu Gothic", Meiryo, sans-serif;
+    background-color: var(--bg);
+    color: var(--text);
+    line-height: 1.5;
+    overflow-y: visible;
+    -webkit-overflow-scrolling: touch;
+    touch-action: pan-y;
+  }
+
+  .app-wrapper {
+    width: 100%;
+    max-width: 1080px;
+    margin: 0 auto;
+    padding: 12px 12px 32px 12px;
+    overflow-x: clip;
+  }
+
+  select {
+    font-family: inherit;
+    color: var(--text);
+    background-color: var(--surface-sub);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 5px 8px;
+    font-size: 0.85rem;
+    cursor: pointer;
+  }
+
+  html.dark select,
+  html.dark select option {
+    background-color: #1e2230;
+    color: #f1f5f9;
+  }
+
+  html:not(.dark) select,
+  html:not(.dark) select option {
+    background-color: #ffffff;
+    color: #1e2430;
+  }
+
+  .top-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 12px 14px;
+    margin-bottom: 12px;
+  }
+
+  .brand-area {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+  }
+
+  .brand-title {
+    font-size: 1rem;
+    font-weight: 700;
+    margin: 0;
+    white-space: nowrap;
+  }
+
+  .header-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+  }
+
+  button {
+    font-family: inherit;
+    cursor: pointer;
+    border-radius: 7px;
+    font-size: 0.82rem;
+    font-weight: 600;
+    transition: opacity 0.15s, background-color 0.15s, border-color 0.15s, color 0.15s;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    border: 1px solid transparent;
+  }
+
+  button:hover {
+    opacity: 0.9;
+  }
+
+  .btn-primary {
+    background: var(--primary);
+    color: #fff;
+    padding: 7px 12px;
+  }
+
+  .btn-secondary {
+    background: var(--surface-sub);
+    color: var(--text);
+    border-color: var(--border);
+    padding: 6px 10px;
+  }
+
+  .btn-danger {
+    background: var(--danger);
+    color: #fff;
+    padding: 7px 14px;
+  }
+
+  .btn-icon {
+    background: transparent;
+    color: var(--text-muted);
+    border-color: transparent;
+    padding: 6px;
+    width: 32px;
+    height: 32px;
+    border-radius: 6px;
+  }
+
+  .btn-icon:hover {
+    background: var(--surface-sub);
+    color: var(--text);
+  }
+
+  .btn-icon.danger:hover {
+    color: var(--danger);
+  }
+
+  .btn-icon svg {
+    width: 16px;
+    height: 16px;
+    display: block;
+  }
+
+  .theme-btn {
+    background: var(--surface-sub);
+    color: var(--text-muted);
+    border: 1px solid var(--border);
+    width: 34px;
+    height: 34px;
+    padding: 0;
+    border-radius: 7px;
+  }
+
+  .theme-btn:hover {
+    color: var(--text);
+  }
+
+  .theme-btn svg {
+    width: 16px;
+    height: 16px;
+    display: block;
+  }
+
+  .filter-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    margin-bottom: 12px;
+    touch-action: pan-x pan-y;
+  }
+
+  .filter-btn {
+    background: var(--surface);
+    color: var(--text-muted);
+    border: 1px solid var(--border);
+    padding: 5px 11px;
+    border-radius: 999px;
+    font-size: 0.8rem;
+  }
+
+  .filter-btn.active {
+    background: var(--primary);
+    color: #fff;
+    border-color: var(--primary);
+  }
+
+  .list-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    overflow: hidden;
+  }
+
+  .okitaku-grid-row {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 8px;
+    padding: 12px 14px;
+    border-bottom: 1px solid var(--border);
+    align-items: center;
+    text-align: left;
+  }
+
+  .okitaku-grid-row:last-child {
+    border-bottom: none;
+  }
+
+  .okitaku-header-row {
+    display: none;
+    background: var(--surface-sub);
+    font-size: 0.78rem;
+    font-weight: 700;
+    color: var(--text-muted);
+    padding: 10px 14px;
+  }
+
+  @media (min-width: 768px) {
+    .okitaku-header-row {
+      display: grid;
+    }
+    .okitaku-grid-row {
+      grid-template-columns: minmax(180px, 2fr) minmax(120px, 1.2fr) 118px minmax(180px, 1.8fr) 108px;
+      gap: 12px;
+      padding: 11px 14px;
+    }
+    .col-actions {
+      justify-content: flex-start;
+    }
+  }
+
+  .col-cell {
+    min-width: 0;
+    text-align: left;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 2px;
+  }
+
+  .col-title {
+    font-weight: 700;
+    font-size: 0.95rem;
+    word-break: break-word;
+  }
+
+  .memo-preview {
+    font-size: 0.75rem;
+    color: var(--text-muted);
+    word-break: break-word;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+
+  .col-pl {
+    font-size: 0.88rem;
+    color: var(--text);
+    word-break: break-word;
+  }
+
+  .mobile-label {
+    font-size: 0.72rem;
+    color: var(--text-muted);
+    margin-right: 4px;
+  }
+
+  @media (min-width: 768px) {
+    .mobile-label {
+      display: none;
+    }
+  }
+
+  .status-select {
+    font-weight: 700;
+    font-size: 0.8rem;
+    padding: 5px 8px;
+    border-radius: 6px;
+    width: auto;
+    max-width: 100%;
+  }
+
+  .status-select.st-before { border-color: #64748b; }
+  .status-select.st-active { border-color: var(--success); }
+  .status-select.st-clear  { border-color: var(--accent); }
+  .status-select.st-hold   { border-color: var(--warning); }
+
+  .url-group {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    align-items: center;
+    justify-content: flex-start;
+  }
+
+  .url-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 5px 9px;
+    border-radius: 6px;
+    font-size: 0.78rem;
+    font-weight: 600;
+    text-decoration: none;
+    color: #fff;
+    background: var(--primary);
+    white-space: nowrap;
+  }
+
+  .url-link.notify {
+    background: #5865f2;
+  }
+
+  .url-empty {
+    font-size: 0.78rem;
+    color: var(--text-muted);
+  }
+
+  .col-actions {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    gap: 2px;
+  }
+
+  .empty-list {
+    text-align: center;
+    padding: 36px 16px;
+    color: var(--text-muted);
+    font-size: 0.9rem;
+  }
+
+  .local-footer {
+    margin-top: 20px;
+    padding-top: 16px;
+    border-top: 1px solid var(--border);
+    text-align: center;
+    font-size: 0.8rem;
+    color: var(--text-muted);
+  }
+
+  .local-footer-title {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    font-weight: 700;
+    color: var(--text);
+    margin-bottom: 4px;
+  }
+
+  .shield-icon {
+    width: 16px;
+    height: 16px;
+    color: var(--success);
+    flex-shrink: 0;
+  }
+
+  .local-footer-desc {
+    margin: 0;
+    font-size: 0.75rem;
+    color: var(--text-muted);
+  }
+
+  .storage-warn {
+    color: var(--warning);
+    font-weight: 700;
+  }
+
+  .modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.65);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+    z-index: 1000;
+  }
+
+  .modal-backdrop.open {
+    display: flex;
+  }
+
+  .modal-box {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    width: 100%;
+    max-width: 480px;
+    max-height: 90vh;
+    overflow-y: auto;
+    padding: 18px;
+  }
+
+  .modal-box.confirm-box {
+    max-width: 360px;
+  }
+
+  .modal-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 14px;
+    padding-bottom: 8px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .modal-title {
+    margin: 0;
+    font-size: 1rem;
+    font-weight: 700;
+  }
+
+  .confirm-message {
+    margin: 0 0 16px 0;
+    font-size: 0.92rem;
+    line-height: 1.6;
+    word-break: break-word;
+  }
+
+  .form-group {
+    margin-bottom: 12px;
+  }
+
+  .form-group label {
+    display: block;
+    font-size: 0.82rem;
+    font-weight: 700;
+    margin-bottom: 4px;
+    color: var(--text);
+  }
+
+  .form-hint {
+    font-size: 0.74rem;
+    color: var(--text-muted);
+    margin: 2px 0 5px 0;
+  }
+
+  .form-control {
+    width: 100%;
+    padding: 8px 10px;
+    border-radius: 6px;
+    border: 1px solid var(--border);
+    background: var(--surface-sub);
+    color: var(--text);
+    font-size: 0.9rem;
+    font-family: inherit;
+  }
+
+  textarea.form-control {
+    resize: vertical;
+    min-height: 80px;
+  }
+
+  .modal-footer {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+    margin-top: 16px;
+  }
+
+  .toast {
+    position: fixed;
+    bottom: 20px;
+    left: 50%;
+    transform: translateX(-50%) translateY(80px);
+    background: var(--success);
+    color: #0f1219;
+    font-weight: 700;
+    font-size: 0.85rem;
+    padding: 9px 18px;
+    border-radius: 999px;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.35);
+    transition: transform 0.25s ease;
+    z-index: 1100;
+    pointer-events: none;
+    white-space: nowrap;
+  }
+
+  .toast.show {
+    transform: translateX(-50%) translateY(0);
+  }
+</style>
+</head>
+<body>
+
+<div class="app-wrapper">
+  <header class="top-header">
+    <div class="brand-area">
+      <h1 class="brand-title">🎲 TRPGセッション 一覧管理</h1>
+    </div>
+    <div class="header-actions">
+      <button type="button" class="theme-btn" id="btnTheme" title="テーマ切替" aria-label="テーマ切替"></button>
+      <button type="button" class="btn-secondary" id="btnBackup" title="JSON書き出し/読込">保存/読込</button>
+      <button type="button" class="btn-primary" id="btnAdd">＋ 卓を追加</button>
+    </div>
+  </header>
+
+  <div class="filter-bar" id="filterBar">
+    <button type="button" class="filter-btn active" data-filter="all">すべて</button>
+    <button type="button" class="filter-btn" data-filter="開始前">開始前</button>
+    <button type="button" class="filter-btn" data-filter="進行中">進行中</button>
+    <button type="button" class="filter-btn" data-filter="クリア">クリア</button>
+    <button type="button" class="filter-btn" data-filter="保留">保留</button>
+  </div>
+
+  <div class="list-card">
+    <div class="okitaku-grid-row okitaku-header-row">
+      <div class="col-cell">卓名（シナリオ名）</div>
+      <div class="col-cell">PL名</div>
+      <div class="col-cell">ステータス</div>
+      <div class="col-cell">オンライン卓URL</div>
+      <div class="col-cell">操作</div>
+    </div>
+    <div id="tableBody"></div>
+  </div>
+
+  <footer class="local-footer">
+    <div class="local-footer-title">
+      <svg class="shield-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+      </svg>
+      <span>完全ローカル動作・外部サーバー通信なし</span>
+    </div>
+    <p class="local-footer-desc" id="storageStatusText">データは端末のブラウザ（localStorage）に自動保存されます。</p>
+  </footer>
+</div>
+
+<!-- 追加・編集モーダル -->
+<div class="modal-backdrop" id="editModal">
+  <div class="modal-box">
+    <div class="modal-header">
+      <h2 class="modal-title" id="modalTitle">卓を追加</h2>
+      <button type="button" class="btn-icon" id="btnCloseModal" aria-label="閉じる">✕</button>
+    </div>
+    <form id="tableForm">
+      <input type="hidden" id="editId">
+
+      <div class="form-group">
+        <label for="inputTitle">卓名（シナリオ名） *</label>
+        <input type="text" id="inputTitle" class="form-control" placeholder="例：＜シナリオ名＞" required>
+      </div>
+
+      <div class="form-group">
+        <label for="inputPl">PL名</label>
+        <input type="text" id="inputPl" class="form-control" placeholder="例：PL(PC)名">
+      </div>
+
+      <div class="form-group">
+        <label for="inputStatus">ステータス</label>
+        <select id="inputStatus" class="form-control">
+          <option value="開始前">開始前</option>
+          <option value="進行中">進行中</option>
+          <option value="クリア">クリア</option>
+          <option value="保留">保留</option>
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label for="inputSessionUrl">セッションURL</label>
+        <div class="form-hint">ココフォリア・ユドナリウムなど、セッションを行うルームのURL</div>
+        <input type="url" id="inputSessionUrl" class="form-control" placeholder="https://...">
+      </div>
+
+      <div class="form-group">
+        <label for="inputNotifyUrl">通知用</label>
+        <div class="form-hint">置き卓でDiscordなどの通知を管理するチャネルのURLなど</div>
+        <input type="url" id="inputNotifyUrl" class="form-control" placeholder="https://...">
+      </div>
+
+      <div class="form-group">
+        <label for="inputMemo">メモ</label>
+        <div class="form-hint">進行メモ・次回予定・秘匿の備忘録など（共有コピーにも含まれます）</div>
+        <textarea id="inputMemo" class="form-control" placeholder="自由に入力できます"></textarea>
+      </div>
+
+      <div class="modal-footer">
+        <button type="button" class="btn-secondary" id="btnCancelModal">キャンセル</button>
+        <button type="submit" class="btn-primary">保存する</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- 削除確認モーダル（はい / いいえ） -->
+<div class="modal-backdrop" id="deleteModal">
+  <div class="modal-box confirm-box">
+    <div class="modal-header">
+      <h2 class="modal-title">削除の確認</h2>
+      <button type="button" class="btn-icon" id="btnCloseDelete" aria-label="閉じる">✕</button>
+    </div>
+    <p class="confirm-message" id="deleteConfirmText">削除しますか？</p>
+    <div class="modal-footer">
+      <button type="button" class="btn-secondary" id="btnDeleteNo">いいえ</button>
+      <button type="button" class="btn-danger" id="btnDeleteYes">はい</button>
+    </div>
+  </div>
+</div>
+
+<!-- バックアップモーダル -->
+<div class="modal-backdrop" id="backupModal">
+  <div class="modal-box">
+    <div class="modal-header">
+      <h2 class="modal-title">データのバックアップ / 復元</h2>
+      <button type="button" class="btn-icon" id="btnCloseBackup" aria-label="閉じる">✕</button>
+    </div>
+    <p class="form-hint">ブラウザのローカル保存データをJSON形式で書き出し・読み込みできます。外部サーバーへの送信は行いません。</p>
+    <div class="modal-footer" style="justify-content: flex-start; flex-wrap: wrap;">
+      <button type="button" class="btn-primary" id="btnExportJson">JSONをダウンロード</button>
+      <label class="btn-secondary" style="padding: 7px 12px; cursor: pointer;">
+        JSONを読み込む
+        <input type="file" id="inputImportJson" accept=".json" style="display: none;">
+      </label>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast">コピーしました！</div>
+
+<script>
+  const STORAGE_KEY = 'okitaku_tracker_list_v4';
+  const THEME_KEY = 'okitaku_tracker_theme_v1';
+
+  const ICON_COPY = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>`;
+  const ICON_EDIT = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path></svg>`;
+  const ICON_TRASH = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>`;
+  const ICON_SUN = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="5"></circle><line x1="12" y1="1" x2="12" y2="3"></line><line x1="12" y1="21" x2="12" y2="23"></line><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line><line x1="1" y1="12" x2="3" y2="12"></line><line x1="21" y1="12" x2="23" y2="12"></line><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line></svg>`;
+  const ICON_MOON = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path></svg>`;
+
+  const DEFAULT_DATA = [
+    {
+      id: 'sample-1',
+      title: '＜シナリオ名＞',
+      pl: 'PL(PC)名',
+      status: '進行中',
+      sessionUrl: '',
+      notifyUrl: '',
+      memo: ''
+    }
+  ];
+
+  let memoryStorageFallback = null;
+  let storageAvailable = checkStorageAvailable();
+  let items = loadData();
+  let currentFilter = 'all';
+  let pendingDeleteId = null;
+
+  function checkStorageAvailable() {
+    try {
+      const testKey = '__okitaku_test__';
+      window.localStorage.setItem(testKey, '1');
+      window.localStorage.removeItem(testKey);
+      return true;
+    } catch (e) {
+      return false;
+    }
+  }
+
+  function updateStorageStatusLabel() {
+    const el = document.getElementById('storageStatusText');
+    if (!el) return;
+    if (storageAvailable) {
+      el.innerHTML = 'データは端末のブラウザ（localStorage）に自動保存されます。';
+    } else {
+      el.innerHTML = '<span class="storage-warn">※埋め込み環境等の制限により自動保存が効かない場合があります。JSON書き出しを併用してください。</span>';
+    }
+  }
+
+  function loadData() {
+    try {
+      if (storageAvailable) {
+        const saved = window.localStorage.getItem(STORAGE_KEY);
+        if (saved !== null) {
+          const parsed = JSON.parse(saved);
+          if (Array.isArray(parsed)) {
+            return normalizeItems(parsed);
+          }
+        }
+      } else if (Array.isArray(memoryStorageFallback)) {
+        return normalizeItems(memoryStorageFallback);
+      }
+    } catch (e) {
+      console.error('読込エラー:', e);
+    }
+    return JSON.parse(JSON.stringify(DEFAULT_DATA));
+  }
+
+  function normalizeItems(parsed) {
+    return parsed.map(item => ({
+      id: item.id || generateId(),
+      title: item.title || '',
+      pl: item.pl || '',
+      status: ['開始前', '進行中', 'クリア', '保留'].includes(item.status) ? item.status : '進行中',
+      sessionUrl: item.sessionUrl ?? item.ccfoliaUrl ?? '',
+      notifyUrl: item.notifyUrl ?? item.discordUrl ?? '',
+      memo: item.memo || ''
+    }));
+  }
+
+  function saveData() {
+    const normalized = normalizeItems(items);
+    memoryStorageFallback = JSON.parse(JSON.stringify(normalized));
+    if (!storageAvailable) {
+      storageAvailable = checkStorageAvailable();
+    }
+    if (storageAvailable) {
+      try {
+        window.localStorage.setItem(STORAGE_KEY, JSON.stringify(normalized));
+      } catch (e) {
+        storageAvailable = false;
+        showToast('自動保存に失敗（JSON保存推奨）');
+      }
+    }
+    updateStorageStatusLabel();
+  }
+
+  function generateId() {
+    return 't_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 7);
+  }
+
+  function showToast(msg) {
+    const toast = document.getElementById('toast');
+    toast.textContent = msg;
+    toast.classList.add('show');
+    setTimeout(() => toast.classList.remove('show'), 2000);
+  }
+
+  function getStatusClass(status) {
+    switch (status) {
+      case '開始前': return 'st-before';
+      case '進行中': return 'st-active';
+      case 'クリア': return 'st-clear';
+      case '保留': return 'st-hold';
+      default: return 'st-before';
+    }
+  }
+
+  function buildShareText(item) {
+    const lines = [
+      `【卓情報】${item.title}`,
+      `ステータス：${item.status}`
+    ];
+    if (item.pl) lines.push(`PL：${item.pl}`);
+    if (item.sessionUrl) lines.push(`セッションURL：${item.sessionUrl}`);
+    if (item.notifyUrl) lines.push(`通知用：${item.notifyUrl}`);
+    if (item.memo && item.memo.trim()) lines.push(`メモ：\n${item.memo.trim()}`);
+    return lines.join('\n');
+  }
+
+  async function copyText(text, successMsg = '共有テキストをコピーしました！') {
+    try {
+      if (navigator.clipboard && window.isSecureContext) {
+        await navigator.clipboard.writeText(text);
+        showToast(successMsg);
+        return;
+      }
+    } catch (e) {}
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    ta.style.position = 'fixed';
+    ta.style.left = '-9999px';
+    document.body.appendChild(ta);
+    ta.focus();
+    ta.select();
+    try {
+      document.execCommand('copy');
+      showToast(successMsg);
+    } catch (err) {
+      showToast('コピーに失敗しました');
+    }
+    document.body.removeChild(ta);
+  }
+
+  function escapeHtml(str) {
+    return String(str || '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
+  function render() {
+    const body = document.getElementById('tableBody');
+    const filtered = currentFilter === 'all'
+      ? items
+      : items.filter(i => i.status === currentFilter);
+
+    if (filtered.length === 0) {
+      body.innerHTML = `<div class="empty-list">該当する卓がありません。「＋ 卓を追加」から登録できます。</div>`;
+      return;
+    }
+
+    body.innerHTML = '';
+    filtered.forEach(item => {
+      const row = document.createElement('div');
+      row.className = 'okitaku-grid-row';
+
+      const statusSelectHtml = `
+        <select class="status-select ${getStatusClass(item.status)}" aria-label="ステータス変更" data-id="${escapeHtml(item.id)}">
+          ${['開始前', '進行中', 'クリア', '保留'].map(s =>
+            `<option value="${s}" ${item.status === s ? 'selected' : ''}>${s}</option>`
+          ).join('')}
+        </select>
+      `;
+
+      let urlsHtml = '';
+      if (item.sessionUrl) {
+        urlsHtml += `<a href="${escapeHtml(item.sessionUrl)}" target="_blank" rel="noopener noreferrer" class="url-link">セッションURL ↗</a>`;
+      }
+      if (item.notifyUrl) {
+        urlsHtml += `<a href="${escapeHtml(item.notifyUrl)}" target="_blank" rel="noopener noreferrer" class="url-link notify">通知用 ↗</a>`;
+      }
+      if (!urlsHtml) {
+        urlsHtml = `<span class="url-empty">未登録</span>`;
+      }
+
+      row.innerHTML = `
+        <div class="col-cell">
+          <div class="col-title">${escapeHtml(item.title)}</div>
+          ${item.memo ? `<div class="memo-preview" title="${escapeHtml(item.memo)}">${escapeHtml(item.memo)}</div>` : ''}
+        </div>
+        <div class="col-cell">
+          <div class="col-pl"><span class="mobile-label">PL:</span>${item.pl ? escapeHtml(item.pl) : '<span class="url-empty">-</span>'}</div>
+        </div>
+        <div class="col-cell">
+          ${statusSelectHtml}
+        </div>
+        <div class="col-cell">
+          <div class="url-group">${urlsHtml}</div>
+        </div>
+        <div class="col-cell col-actions">
+          <button type="button" class="btn-icon" data-action="copy" data-id="${escapeHtml(item.id)}" title="この卓の情報をコピー" aria-label="コピー">${ICON_COPY}</button>
+          <button type="button" class="btn-icon" data-action="edit" data-id="${escapeHtml(item.id)}" title="編集" aria-label="編集">${ICON_EDIT}</button>
+          <button type="button" class="btn-icon danger" data-action="delete" data-id="${escapeHtml(item.id)}" title="削除" aria-label="削除">${ICON_TRASH}</button>
+        </div>
+      `;
+
+      row.querySelector('select.status-select').addEventListener('change', (e) => {
+        item.status = e.target.value;
+        saveData();
+        render();
+      });
+
+      row.querySelector('[data-action="copy"]').addEventListener('click', () => {
+        copyText(buildShareText(item), `「${item.title}」の情報をコピーしました！`);
+      });
+
+      row.querySelector('[data-action="edit"]').addEventListener('click', () => openEditModal(item));
+
+      row.querySelector('[data-action="delete"]').addEventListener('click', () => {
+        openDeleteModal(item);
+      });
+
+      body.appendChild(row);
+    });
+  }
+
+  // 削除確認モーダル制御（はい / いいえ）
+  const deleteModal = document.getElementById('deleteModal');
+
+  function openDeleteModal(item) {
+    pendingDeleteId = item.id;
+    document.getElementById('deleteConfirmText').textContent = `「${item.title}」を削除しますか？`;
+    deleteModal.classList.add('open');
+  }
+
+  function closeDeleteModal() {
+    pendingDeleteId = null;
+    deleteModal.classList.remove('open');
+  }
+
+  document.getElementById('btnCloseDelete').addEventListener('click', closeDeleteModal);
+  document.getElementById('btnDeleteNo').addEventListener('click', closeDeleteModal);
+  deleteModal.addEventListener('click', (e) => {
+    if (e.target === deleteModal) closeDeleteModal();
+  });
+
+  document.getElementById('btnDeleteYes').addEventListener('click', () => {
+    if (!pendingDeleteId) return;
+    items = items.filter(x => x.id !== pendingDeleteId);
+    saveData();
+    render();
+    closeDeleteModal();
+    showToast('削除しました');
+  });
+
+  // フィルタ切替
+  document.querySelectorAll('#filterBar .filter-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('#filterBar .filter-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      currentFilter = btn.dataset.filter;
+      render();
+    });
+  });
+
+  // 追加・編集モーダル制御
+  const editModal = document.getElementById('editModal');
+  const form = document.getElementById('tableForm');
+
+  function openAddModal() {
+    document.getElementById('modalTitle').textContent = '卓を追加';
+    document.getElementById('editId').value = '';
+    document.getElementById('inputTitle').value = '';
+    document.getElementById('inputPl').value = '';
+    document.getElementById('inputStatus').value = '開始前';
+    document.getElementById('inputSessionUrl').value = '';
+    document.getElementById('inputNotifyUrl').value = '';
+    document.getElementById('inputMemo').value = '';
+    editModal.classList.add('open');
+  }
+
+  function openEditModal(item) {
+    document.getElementById('modalTitle').textContent = '卓を編集';
+    document.getElementById('editId').value = item.id;
+    document.getElementById('inputTitle').value = item.title;
+    document.getElementById('inputPl').value = item.pl;
+    document.getElementById('inputStatus').value = item.status;
+    document.getElementById('inputSessionUrl').value = item.sessionUrl;
+    document.getElementById('inputNotifyUrl').value = item.notifyUrl;
+    document.getElementById('inputMemo').value = item.memo;
+    editModal.classList.add('open');
+  }
+
+  function closeEditModal() {
+    editModal.classList.remove('open');
+  }
+
+  document.getElementById('btnAdd').addEventListener('click', openAddModal);
+  document.getElementById('btnCloseModal').addEventListener('click', closeEditModal);
+  document.getElementById('btnCancelModal').addEventListener('click', closeEditModal);
+  editModal.addEventListener('click', (e) => {
+    if (e.target === editModal) closeEditModal();
+  });
+
+  form.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const id = document.getElementById('editId').value;
+    const data = {
+      title: document.getElementById('inputTitle').value.trim(),
+      pl: document.getElementById('inputPl').value.trim(),
+      status: document.getElementById('inputStatus').value,
+      sessionUrl: document.getElementById('inputSessionUrl').value.trim(),
+      notifyUrl: document.getElementById('inputNotifyUrl').value.trim(),
+      memo: document.getElementById('inputMemo').value
+    };
+
+    if (!data.title) return;
+
+    if (id) {
+      const idx = items.findIndex(x => x.id === id);
+      if (idx !== -1) items[idx] = { ...items[idx], ...data };
+      showToast('更新しました！');
+    } else {
+      items.unshift({ id: generateId(), ...data });
+      showToast('卓を追加しました！');
+    }
+
+    saveData();
+    render();
+    closeEditModal();
+  });
+
+  // テーマ切替
+  function applyTheme(isDark) {
+    document.documentElement.classList.toggle('dark', isDark);
+    document.getElementById('btnTheme').innerHTML = isDark ? ICON_SUN : ICON_MOON;
+    document.getElementById('btnTheme').title = isDark ? 'ライトモードに切替' : 'ダークモードに切替';
+    if (storageAvailable) {
+      try {
+        window.localStorage.setItem(THEME_KEY, isDark ? 'dark' : 'light');
+      } catch (e) {}
+    }
+  }
+
+  let savedTheme = null;
+  if (storageAvailable) {
+    try {
+      savedTheme = window.localStorage.getItem(THEME_KEY);
+    } catch (e) {}
+  }
+  applyTheme(savedTheme !== 'light');
+
+  document.getElementById('btnTheme').addEventListener('click', () => {
+    applyTheme(!document.documentElement.classList.contains('dark'));
+  });
+
+  // バックアップモーダル
+  const backupModal = document.getElementById('backupModal');
+  document.getElementById('btnBackup').addEventListener('click', () => backupModal.classList.add('open'));
+  document.getElementById('btnCloseBackup').addEventListener('click', () => backupModal.classList.remove('open'));
+  backupModal.addEventListener('click', (e) => {
+    if (e.target === backupModal) backupModal.classList.remove('open');
+  });
+
+  document.getElementById('btnExportJson').addEventListener('click', () => {
+    const blob = new Blob([JSON.stringify(items, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'okitaku_backup.json';
+    a.click();
+    URL.revokeObjectURL(url);
+    showToast('JSONを書き出しました');
+  });
+
+  document.getElementById('inputImportJson').addEventListener('change', (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = (ev) => {
+      try {
+        const parsed = JSON.parse(ev.target.result);
+        if (!Array.isArray(parsed)) throw new Error('形式が不正です');
+        items = normalizeItems(parsed);
+        saveData();
+        render();
+        backupModal.classList.remove('open');
+        showToast('データを復元しました！');
+      } catch (err) {
+        showToast('JSONの読み込みに失敗しました');
+      }
+    };
+    reader.readAsText(file);
+    e.target.value = '';
+  });
+
+  updateStorageStatusLabel();
+  render();
+</script>
+</body>
+</html>

@@ -1,0 +1,1479 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TRPG シナリオ文章整形ツール（完全ローカル版）</title>
+    <style>
+        :root {
+            --bg-main: #090d16;
+            --bg-panel: #111827;
+            --bg-header: #1e293b;
+            --bg-input: #0b1120;
+            --border-color: #334155;
+            --border-accent: #10b981;
+            --text-main: #f8fafc;
+            --text-sub: #94a3b8;
+            --text-muted: #64748b;
+            --accent: #10b981;
+            --accent-hover: #34d399;
+            --blue: #3b82f6;
+            --amber: #f59e0b;
+            --danger: #ef4444;
+            --radius: 12px;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            background-color: var(--bg-main);
+            color: var(--text-main);
+            font-family: -apple-system, BlinkMacSystemFont, "Hiragino Kaku Gothic ProN", "Hiragino Sans", "Yu Gothic", "Meiryo", sans-serif;
+            line-height: 1.6;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* ヘッダー */
+        header {
+            background-color: var(--bg-panel);
+            border-bottom: 1px solid var(--border-color);
+            padding: 12px 16px;
+            position: sticky;
+            top: 0;
+            z-index: 30;
+            box-shadow: 0 2px 12px rgba(0, 0, 0, 0.35);
+        }
+
+        .header-inner {
+            max-width: 1320px;
+            margin: 0 auto;
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+        }
+
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .brand-icon {
+            width: 36px;
+            height: 36px;
+            border-radius: 9px;
+            background: rgba(16, 185, 129, 0.15);
+            border: 1px solid rgba(16, 185, 129, 0.45);
+            color: var(--accent);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+
+        .brand h1 {
+            font-size: 1.02rem;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .badge-local {
+            font-size: 0.68rem;
+            font-weight: 600;
+            padding: 2px 8px;
+            border-radius: 999px;
+            background: rgba(16, 185, 129, 0.12);
+            color: var(--accent);
+            border: 1px solid rgba(16, 185, 129, 0.3);
+        }
+
+        .header-actions {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        /* ボタン共通 */
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            padding: 7px 12px;
+            border-radius: 8px;
+            font-size: 0.8rem;
+            font-weight: 600;
+            cursor: pointer;
+            border: 1px solid var(--border-color);
+            background-color: var(--bg-header);
+            color: var(--text-main);
+            transition: all 0.15s ease;
+            user-select: none;
+            white-space: nowrap;
+        }
+
+        .btn:hover {
+            background-color: #293548;
+        }
+
+        .btn:active {
+            transform: scale(0.97);
+        }
+
+        .btn-primary {
+            background-color: var(--accent);
+            border-color: var(--accent);
+            color: #052e16;
+        }
+
+        .btn-primary:hover {
+            background-color: var(--accent-hover);
+        }
+
+        .btn-danger {
+            background-color: rgba(239, 68, 68, 0.12);
+            border-color: rgba(239, 68, 68, 0.35);
+            color: #fca5a5;
+        }
+
+        .btn-danger:hover {
+            background-color: rgba(239, 68, 68, 0.22);
+        }
+
+        /* トグルスイッチ */
+        .switch-wrap {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            cursor: pointer;
+            user-select: none;
+        }
+
+        .switch {
+            position: relative;
+            width: 40px;
+            height: 22px;
+            flex-shrink: 0;
+            display: inline-block;
+        }
+
+        .switch input {
+            opacity: 0;
+            width: 0;
+            height: 0;
+        }
+
+        .slider {
+            position: absolute;
+            inset: 0;
+            background-color: #334155;
+            border-radius: 999px;
+            transition: 0.2s;
+        }
+
+        .slider::before {
+            content: "";
+            position: absolute;
+            height: 16px;
+            width: 16px;
+            left: 3px;
+            bottom: 3px;
+            background-color: #fff;
+            border-radius: 50%;
+            transition: 0.2s;
+        }
+
+        .switch input:checked + .slider {
+            background-color: var(--accent);
+        }
+
+        .switch input:checked + .slider.amber {
+            background-color: var(--amber);
+        }
+
+        .switch input:checked + .slider::before {
+            transform: translateX(18px);
+        }
+
+        /* メインレイアウト */
+        main {
+            max-width: 1320px;
+            width: 100%;
+            margin: 0 auto;
+            padding: 16px 16px 48px;
+            display: flex;
+            flex-direction: column;
+            gap: 18px;
+            flex: 1;
+        }
+
+        /* エディタ2カラム（PC 768px以上: 左右 / スマホ: 上下） */
+        .editor-grid {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 16px;
+        }
+
+        @media (min-width: 768px) {
+            .editor-grid {
+                grid-template-columns: 1fr 1fr;
+            }
+        }
+
+        .card {
+            background-color: var(--bg-panel);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius);
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.25);
+        }
+
+        .card.output-card {
+            border-color: rgba(16, 185, 129, 0.45);
+        }
+
+        .card-header {
+            background-color: var(--bg-header);
+            padding: 10px 14px;
+            border-bottom: 1px solid var(--border-color);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .card-title {
+            font-size: 0.9rem;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background-color: var(--text-sub);
+            flex-shrink: 0;
+        }
+
+        .dot.green {
+            background-color: var(--accent);
+            box-shadow: 0 0 8px var(--accent);
+        }
+
+        textarea {
+            width: 100%;
+            min-height: 230px;
+            flex: 1;
+            padding: 14px;
+            background-color: var(--bg-input);
+            color: var(--text-main);
+            border: none;
+            font-family: inherit;
+            font-size: 0.94rem;
+            line-height: 1.75;
+            resize: vertical;
+            outline: none;
+        }
+
+        @media (min-width: 768px) {
+            textarea {
+                min-height: 330px;
+            }
+        }
+
+        textarea::placeholder {
+            color: var(--text-muted);
+        }
+
+        textarea:focus {
+            box-shadow: inset 0 0 0 2px rgba(16, 185, 129, 0.35);
+        }
+
+        .output-wrapper {
+            position: relative;
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            cursor: pointer;
+        }
+
+        .output-wrapper textarea {
+            cursor: pointer;
+            background-color: #0c1324;
+            transition: background-color 0.15s ease;
+        }
+
+        .output-wrapper:hover textarea {
+            background-color: #111c33;
+        }
+
+        .copy-hint-badge {
+            position: absolute;
+            bottom: 12px;
+            right: 12px;
+            background: rgba(15, 23, 42, 0.92);
+            border: 1px solid var(--accent);
+            color: var(--accent);
+            font-size: 0.74rem;
+            font-weight: 600;
+            padding: 4px 10px;
+            border-radius: 6px;
+            pointer-events: none;
+        }
+
+        .card-footer {
+            background-color: #090d16;
+            border-top: 1px solid var(--border-color);
+            padding: 8px 14px;
+            font-size: 0.76rem;
+            color: var(--text-sub);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+        /* 設定エリア（3カラム構成：基本整形 / 見出し後改行 / 単語置換） */
+        .settings-grid {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 16px;
+        }
+
+        @media (min-width: 1024px) {
+            .settings-grid {
+                grid-template-columns: 1.15fr 1fr 1fr;
+            }
+        }
+
+        .panel-body {
+            padding: 14px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            flex: 1;
+        }
+
+        .option-item {
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            gap: 12px;
+            padding: 10px 12px;
+            background-color: var(--bg-input);
+            border: 1px solid #1e293b;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: border-color 0.15s;
+        }
+
+        .option-item:hover {
+            border-color: var(--border-color);
+        }
+
+        .option-item.highlight {
+            border-color: rgba(16, 185, 129, 0.4);
+            background-color: rgba(16, 185, 129, 0.05);
+        }
+
+        .option-item.master-switch {
+            border-color: rgba(59, 130, 246, 0.55);
+            background-color: rgba(59, 130, 246, 0.1);
+        }
+
+        .newline-sub-group {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            transition: opacity 0.2s ease;
+        }
+
+        .newline-sub-group.bypassed {
+            opacity: 0.42;
+            pointer-events: none;
+        }
+
+        .card.bypassed {
+            opacity: 0.5;
+        }
+
+        .option-label {
+            font-size: 0.85rem;
+            font-weight: 700;
+            color: var(--text-main);
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            flex-wrap: wrap;
+        }
+
+        .option-desc {
+            font-size: 0.74rem;
+            color: var(--text-sub);
+            margin-top: 3px;
+            line-height: 1.45;
+        }
+
+        .tag-new {
+            font-size: 0.64rem;
+            padding: 1px 6px;
+            border-radius: 4px;
+            background: rgba(59, 130, 246, 0.18);
+            color: #93c5fd;
+            border: 1px solid rgba(59, 130, 246, 0.35);
+        }
+
+        .tag-trpg {
+            font-size: 0.64rem;
+            padding: 1px 6px;
+            border-radius: 4px;
+            background: rgba(245, 158, 11, 0.15);
+            color: #fbbf24;
+            border: 1px solid rgba(245, 158, 11, 0.35);
+        }
+
+        /* リスト入力・管理フォーム */
+        .inline-form {
+            display: flex;
+            gap: 6px;
+            align-items: center;
+        }
+
+        .text-input {
+            width: 100%;
+            padding: 7px 10px;
+            border-radius: 8px;
+            border: 1px solid var(--border-color);
+            background-color: var(--bg-input);
+            color: var(--text-main);
+            font-size: 0.83rem;
+            outline: none;
+        }
+
+        .text-input:focus {
+            border-color: var(--accent);
+        }
+
+        .items-container {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            max-height: 240px;
+            overflow-y: auto;
+            padding-right: 2px;
+        }
+
+        .list-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            padding: 6px 10px;
+            background-color: var(--bg-input);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            font-size: 0.82rem;
+        }
+
+        .list-row.disabled {
+            opacity: 0.48;
+        }
+
+        .list-row-left {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex: 1;
+            min-width: 0;
+        }
+
+        .word-pill {
+            padding: 2px 8px;
+            border-radius: 6px;
+            background-color: #1e293b;
+            border: 1px solid #334155;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .word-pill.to {
+            background-color: rgba(16, 185, 129, 0.12);
+            border-color: rgba(16, 185, 129, 0.35);
+            color: #6ee7b7;
+        }
+
+        .word-pill.break {
+            background-color: rgba(59, 130, 246, 0.12);
+            border-color: rgba(59, 130, 246, 0.35);
+            color: #93c5fd;
+        }
+
+        .icon-btn {
+            background: transparent;
+            border: none;
+            color: var(--text-sub);
+            cursor: pointer;
+            padding: 4px 6px;
+            border-radius: 6px;
+            font-size: 0.85rem;
+            line-height: 1;
+            flex-shrink: 0;
+        }
+
+        .icon-btn:hover {
+            color: #f87171;
+            background-color: rgba(239, 68, 68, 0.15);
+        }
+
+        .sub-check-box {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 8px 10px;
+            background-color: rgba(59, 130, 246, 0.08);
+            border: 1px solid rgba(59, 130, 246, 0.3);
+            border-radius: 8px;
+            font-size: 0.8rem;
+            cursor: pointer;
+            user-select: none;
+        }
+
+        .sub-check-box input {
+            width: 16px;
+            height: 16px;
+            accent-color: var(--blue);
+            cursor: pointer;
+            flex-shrink: 0;
+        }
+
+        .panel-footer-note {
+            font-size: 0.72rem;
+            color: var(--text-muted);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-top: auto;
+            padding-top: 6px;
+        }
+
+        .link-btn {
+            background: none;
+            border: none;
+            color: var(--text-sub);
+            text-decoration: underline;
+            cursor: pointer;
+            font-size: 0.72rem;
+        }
+
+        .link-btn:hover {
+            color: var(--text-main);
+        }
+
+        /* トースト通知 */
+        .toast {
+            position: fixed;
+            bottom: 24px;
+            right: 24px;
+            background-color: #064e3b;
+            border: 1px solid var(--accent);
+            color: #ecfdf5;
+            padding: 12px 18px;
+            border-radius: 10px;
+            font-size: 0.86rem;
+            font-weight: 600;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.45);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            transform: translateY(100px);
+            opacity: 0;
+            transition: all 0.25s ease;
+            z-index: 50;
+            pointer-events: none;
+        }
+
+        .toast.show {
+            transform: translateY(0);
+            opacity: 1;
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <div class="header-inner">
+            <div class="brand">
+                <div class="brand-icon" aria-hidden="true">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <polygon points="12 2 21 7 21 17 12 22 3 17 3 7 12 2"></polygon>
+                        <line x1="12" y1="22" x2="12" y2="12"></line>
+                        <polyline points="21 7 12 12 3 7"></polyline>
+                    </svg>
+                </div>
+                <div>
+                    <h1>
+                        TRPG シナリオ文章整形ツール
+                        <span class="badge-local">完全ローカル動作・外部送信なし</span>
+                    </h1>
+                </div>
+            </div>
+
+            <div class="header-actions">
+                <label class="switch-wrap btn" title="入力欄に貼り付けた瞬間に自動整形してクリップボードへコピーします">
+                    <span class="switch">
+                        <input type="checkbox" id="optAutoCopy">
+                        <span class="slider amber"></span>
+                    </span>
+                    <span style="color: #fbbf24;">貼付即コピー</span>
+                </label>
+                <button type="button" id="btnSample" class="btn">サンプル入力</button>
+            </div>
+        </div>
+    </header>
+
+    <main>
+        <!-- エディタ領域（PC: 左右 / スマホ: 上下） -->
+        <section class="editor-grid">
+            <!-- 左：入力欄 -->
+            <div class="card">
+                <div class="card-header">
+                    <div class="card-title">
+                        <span class="dot"></span>
+                        <span>1. PDFからコピーした文章を貼り付け</span>
+                    </div>
+                    <div style="display: flex; gap: 6px;">
+                        <button type="button" id="btnPaste" class="btn">貼付</button>
+                        <button type="button" id="btnClear" class="btn btn-danger">クリア</button>
+                    </div>
+                </div>
+                <textarea id="inputText" placeholder="ここにPDFからコピーした文章を貼り付けてください..."></textarea>
+                <div class="card-footer">
+                    <span>入力: <strong id="inputCount">0</strong> 文字</span>
+                    <span>リアルタイム自動整形</span>
+                </div>
+            </div>
+
+            <!-- 右：出力欄 -->
+            <div class="card output-card">
+                <div class="card-header">
+                    <div class="card-title" style="color: #6ee7b7;">
+                        <span class="dot green"></span>
+                        <span>2. 整形後の文章（クリックで即コピー）</span>
+                    </div>
+                    <button type="button" id="btnCopy" class="btn btn-primary">コピーする</button>
+                </div>
+                <div class="output-wrapper" id="outputWrapper" title="クリックするとクリップボードにコピーされます">
+                    <textarea id="outputText" readonly placeholder="ここに整形後の文章が表示されます。クリックするとコピーできます。"></textarea>
+                    <div class="copy-hint-badge">クリックでコピー</div>
+                </div>
+                <div class="card-footer">
+                    <span>整形後: <strong id="outputCount" style="color: #6ee7b7;">0</strong> 文字 / <strong id="outputLines">0</strong> 行</span>
+                    <span>ココフォリア・ユドナリウム貼付対応</span>
+                </div>
+            </div>
+        </section>
+
+        <!-- 設定領域（3カラム） -->
+        <section class="settings-grid">
+            <!-- カラム1：基本の改行・TRPG整形ルール -->
+            <div class="card">
+                <div class="card-header">
+                    <div class="card-title">改行・TRPG整形ルール</div>
+                    <span id="newlineMasterBadge" style="font-size: 0.76rem; font-weight: 700; color: #93c5fd;">改行整形: ON</span>
+                </div>
+                <div class="panel-body">
+                    <!-- マスタースイッチ：改行整形そのもののON/OFF -->
+                    <label class="option-item master-switch">
+                        <div>
+                            <div class="option-label" style="color: #93c5fd;">
+                                改行の整形を行う（OFFで元の改行を維持）
+                                <span class="tag-new">マスター</span>
+                            </div>
+                            <div class="option-desc">
+                                <strong style="color:#93c5fd;">ON:</strong> PDFの不要な改行を除去し、下の改行ルールを適用します。<br>
+                                <strong style="color:#fbbf24;">OFF:</strong> 改行を一切変更せず、<strong>単語の置換・半角化のみ</strong>を行います。
+                            </div>
+                        </div>
+                        <span class="switch">
+                            <input type="checkbox" id="optEnableNewlineFormat" checked>
+                            <span class="slider"></span>
+                        </span>
+                    </label>
+
+                    <!-- 改行サブ設定グループ（マスターOFF時は視覚的に無効化） -->
+                    <div id="newlineSubGroup" class="newline-sub-group">
+                        <!-- 元の「。」改行を維持する -->
+                        <label class="option-item highlight">
+                            <div>
+                                <div class="option-label">元の「。」の後の改行を残す</div>
+                                <div class="option-desc">
+                                    <strong style="color:#6ee7b7;">ON:</strong> 元の文章で「。」（＋閉じ括弧）の直後にあった改行だけを残し、途中の謎改行を繋げます。<br>
+                                    <strong style="color:#fbbf24;">OFF:</strong> 「。」の後の改行も消して1文に繋げます。
+                                </div>
+                            </div>
+                            <span class="switch">
+                                <input type="checkbox" id="optKeepPeriodNewline" checked>
+                                <span class="slider"></span>
+                            </span>
+                        </label>
+
+                        <!-- 箇条書き自動改行 -->
+                        <label class="option-item highlight">
+                            <div>
+                                <div class="option-label">
+                                    箇条書きの前に自動で改行する
+                                </div>
+                                <div class="option-desc">
+                                    「・」「●」「■」「◆」「▶」などの箇条書き項目の前で自動改行し、1項目1行に整えます（文中の「A・B」等は誤爆しないよう自動判定）。
+                                </div>
+                            </div>
+                            <span class="switch">
+                                <input type="checkbox" id="optBulletNewline" checked>
+                                <span class="slider"></span>
+                            </span>
+                        </label>
+
+                        <!-- セリフ「」前後で改行 -->
+                        <label class="option-item">
+                            <div>
+                                <div class="option-label">
+                                    セリフ「」の前後で改行する
+                                    <span class="tag-trpg">TRPG</span>
+                                </div>
+                                <div class="option-desc">
+                                    NPCのセリフを独立行に分け、立ち絵の表情差分を切り替えながら発言しやすくします。
+                                </div>
+                            </div>
+                            <span class="switch">
+                                <input type="checkbox" id="optQuoteNewline">
+                                <span class="slider"></span>
+                            </span>
+                        </label>
+                    </div>
+
+                    <!-- ダイス・英数字半角化（改行OFFでも有効） -->
+                    <label class="option-item">
+                        <div>
+                            <div class="option-label">
+                                ダイス・英数字を半角に変換
+                                <span class="tag-trpg">TRPG</span>
+                            </div>
+                            <div class="option-desc">
+                                「１ｄ１００」→「1d100」、「ＳＡＮ」→「SAN」のように全角英数字を半角化してダイス判定可能にします。
+                            </div>
+                        </div>
+                        <span class="switch">
+                            <input type="checkbox" id="optHalfWidth" checked>
+                            <span class="slider"></span>
+                        </span>
+                    </label>
+
+                    <!-- 余分な連続スペースの削除（改行OFFでも有効） -->
+                    <label class="option-item">
+                        <div>
+                            <div class="option-label">
+                                余分な連続スペースの削除
+                                <span class="tag-trpg">TRPG</span>
+                            </div>
+                            <div class="option-desc">
+                                PDFコピー時に混入する全角スペースや日本語間の不要な半角スペースを整理します。
+                            </div>
+                        </div>
+                        <span class="switch">
+                            <input type="checkbox" id="optCleanSpaces" checked>
+                            <span class="slider"></span>
+                        </span>
+                    </label>
+                </div>
+            </div>
+
+            <!-- カラム2：指定単語・見出しの後に改行 -->
+            <div class="card" id="breakWordsCard">
+                <div class="card-header">
+                    <div class="card-title">
+                        <span>指定単語・見出しの後に改行</span>
+                        <span class="tag-new">新機能</span>
+                    </div>
+                    <label class="switch-wrap" style="font-size: 0.78rem;">
+                        <span class="switch">
+                            <input type="checkbox" id="optEnableBreakWords" checked>
+                            <span class="slider"></span>
+                        </span>
+                        <span id="breakWordsBadge" style="color: #6ee7b7;">ON</span>
+                    </label>
+                </div>
+                <div class="panel-body">
+                    <label class="sub-check-box">
+                        <input type="checkbox" id="optAllBracketsNewline">
+                        <span><strong>【...】</strong>（隅付き括弧の見出し）の後ろで常に自動改行する</span>
+                    </label>
+
+                    <form id="addBreakWordForm" class="inline-form">
+                        <input type="text" id="breakWordInput" class="text-input" placeholder="後ろで改行する単語（例: 【探索可能箇所】）">
+                        <button type="submit" class="btn btn-primary">追加</button>
+                    </form>
+
+                    <div id="breakWordsList" class="items-container"></div>
+
+                    <div class="panel-footer-note">
+                        <span>登録した単語の直後に改行を入れます</span>
+                        <button type="button" id="btnResetBreakWords" class="link-btn">初期値に戻す</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- カラム3：単語の自動置換辞書 -->
+            <div class="card">
+                <div class="card-header">
+                    <div class="card-title">
+                        <span>単語の自動置換</span>
+                    </div>
+                    <label class="switch-wrap" style="font-size: 0.78rem;">
+                        <span class="switch">
+                            <input type="checkbox" id="optEnableReplace" checked>
+                            <span class="slider"></span>
+                        </span>
+                        <span id="replaceBadge" style="color: #6ee7b7;">ON</span>
+                    </label>
+                </div>
+                <div class="panel-body">
+                    <div style="display: flex; gap: 6px; flex-wrap: wrap;">
+                        <button type="button" class="btn" id="btnPresetFirstPerson" style="font-size:0.74rem; padding:4px 8px;">+ 私→僕</button>
+                        <button type="button" class="btn" id="btnPresetTrpg" style="font-size:0.74rem; padding:4px 8px;">+ 探索者→PC / ＜＞→【】</button>
+                    </div>
+
+                    <form id="addRuleForm" class="inline-form">
+                        <input type="text" id="ruleFrom" class="text-input" placeholder="置換前（私）">
+                        <span style="color: var(--text-sub); font-weight: bold;">→</span>
+                        <input type="text" id="ruleTo" class="text-input" placeholder="置換後（僕）">
+                        <button type="submit" class="btn btn-primary">追加</button>
+                    </form>
+
+                    <div id="rulesList" class="items-container"></div>
+
+                    <div class="panel-footer-note">
+                        <span>設定・辞書はブラウザ内に自動保存されます</span>
+                        <button type="button" id="btnResetRules" class="link-btn">初期値に戻す</button>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <div id="toast" class="toast" role="status" aria-live="polite">
+        <span>✔</span>
+        <span id="toastMsg">クリップボードにコピーしました！</span>
+    </div>
+
+    <script>
+        (function () {
+            'use strict';
+
+            // DOM参照
+            const inputText = document.getElementById('inputText');
+            const outputText = document.getElementById('outputText');
+            const optEnableNewlineFormat = document.getElementById('optEnableNewlineFormat');
+            const optKeepPeriodNewline = document.getElementById('optKeepPeriodNewline');
+            const optBulletNewline = document.getElementById('optBulletNewline');
+            const optHalfWidth = document.getElementById('optHalfWidth');
+            const optCleanSpaces = document.getElementById('optCleanSpaces');
+            const optQuoteNewline = document.getElementById('optQuoteNewline');
+            const optEnableBreakWords = document.getElementById('optEnableBreakWords');
+            const optAllBracketsNewline = document.getElementById('optAllBracketsNewline');
+            const optEnableReplace = document.getElementById('optEnableReplace');
+            const optAutoCopy = document.getElementById('optAutoCopy');
+
+            const newlineMasterBadge = document.getElementById('newlineMasterBadge');
+            const newlineSubGroup = document.getElementById('newlineSubGroup');
+            const breakWordsCard = document.getElementById('breakWordsCard');
+            const breakWordsBadge = document.getElementById('breakWordsBadge');
+            const replaceBadge = document.getElementById('replaceBadge');
+
+            const btnCopy = document.getElementById('btnCopy');
+            const btnClear = document.getElementById('btnClear');
+            const btnPaste = document.getElementById('btnPaste');
+            const btnSample = document.getElementById('btnSample');
+
+            const addBreakWordForm = document.getElementById('addBreakWordForm');
+            const breakWordInput = document.getElementById('breakWordInput');
+            const breakWordsList = document.getElementById('breakWordsList');
+            const btnResetBreakWords = document.getElementById('btnResetBreakWords');
+
+            const addRuleForm = document.getElementById('addRuleForm');
+            const ruleFrom = document.getElementById('ruleFrom');
+            const ruleTo = document.getElementById('ruleTo');
+            const rulesList = document.getElementById('rulesList');
+            const btnResetRules = document.getElementById('btnResetRules');
+            const btnPresetFirstPerson = document.getElementById('btnPresetFirstPerson');
+            const btnPresetTrpg = document.getElementById('btnPresetTrpg');
+
+            const toast = document.getElementById('toast');
+            // ローカルストレージキー
+            const KEY_SETTINGS = 'trpg_formatter_v4_settings';
+            const KEY_BREAK_WORDS = 'trpg_formatter_v4_break_words';
+            const KEY_RULES = 'trpg_formatter_v4_rules';
+
+            const defaultSettings = {
+                enableNewlineFormat: true,
+                keepPeriodNewline: true,
+                bulletNewline: true,
+                halfWidth: true,
+                cleanSpaces: true,
+                quoteNewline: false,
+                enableBreakWords: true,
+                allBracketsNewline: false,
+                enableReplace: true,
+                autoCopy: false
+            };
+
+            const defaultBreakWords = [
+                { id: 'bw1', word: '【探索可能箇所】', enabled: true },
+                { id: 'bw2', word: '【情報】', enabled: true },
+                { id: 'bw3', word: '【描写】', enabled: true },
+                { id: 'bw4', word: '【判定】', enabled: true },
+                { id: 'bw5', word: '【クリア条件】', enabled: true }
+            ];
+
+            const defaultRules = [
+                { id: 'r1', from: '私', to: '僕', enabled: true },
+                { id: 'r2', from: '探索者', to: 'PC', enabled: false }
+            ];
+
+            const sampleScenarioText =
+`薄暗い書斎の奥に、重厚なマホガニーの机が置かれている。
+机の上には古びた革表紙の日記帳が開かれたままになっており、途中で不自然に
+改行された文章が並んでいる。
+「真実を知りたければ１ｄ１００を振れ」と記されており、私は怒った。ＳＡＮ値チェック（１／１ｄ６）が発生する。
+【探索可能箇所】・マホガニーの机（＜目星＞）・本棚の隙間（＜図書館＞）・壁の絵画（＜アイデア＞）`;
+
+            let settings = Object.assign({}, defaultSettings);
+            let breakWords = [];
+            let rules = [];
+            let toastTimer = null;
+
+            function loadStorage() {
+                try {
+                    const s = localStorage.getItem(KEY_SETTINGS);
+                    if (s) settings = Object.assign({}, defaultSettings, JSON.parse(s));
+                    const bw = localStorage.getItem(KEY_BREAK_WORDS);
+                    breakWords = bw ? JSON.parse(bw) : JSON.parse(JSON.stringify(defaultBreakWords));
+                    const r = localStorage.getItem(KEY_RULES);
+                    rules = r ? JSON.parse(r) : JSON.parse(JSON.stringify(defaultRules));
+                } catch (e) {
+                    breakWords = JSON.parse(JSON.stringify(defaultBreakWords));
+                    rules = JSON.parse(JSON.stringify(defaultRules));
+                }
+            }
+
+            function saveStorage() {
+                try {
+                    localStorage.setItem(KEY_SETTINGS, JSON.stringify(settings));
+                    localStorage.setItem(KEY_BREAK_WORDS, JSON.stringify(breakWords));
+                    localStorage.setItem(KEY_RULES, JSON.stringify(rules));
+                } catch (e) {}
+            }
+
+            function syncUI() {
+                optEnableNewlineFormat.checked = settings.enableNewlineFormat;
+                optKeepPeriodNewline.checked = settings.keepPeriodNewline;
+                optBulletNewline.checked = settings.bulletNewline;
+                optHalfWidth.checked = settings.halfWidth;
+                optCleanSpaces.checked = settings.cleanSpaces;
+                optQuoteNewline.checked = settings.quoteNewline;
+                optEnableBreakWords.checked = settings.enableBreakWords;
+                optAllBracketsNewline.checked = settings.allBracketsNewline;
+                optEnableReplace.checked = settings.enableReplace;
+                optAutoCopy.checked = settings.autoCopy;
+
+                // 改行マスタースイッチの状態に応じたUI表示切り替え
+                if (settings.enableNewlineFormat) {
+                    newlineMasterBadge.textContent = '改行整形: ON';
+                    newlineMasterBadge.style.color = '#93c5fd';
+                    newlineSubGroup.classList.remove('bypassed');
+                    breakWordsCard.classList.remove('bypassed');
+                } else {
+                    newlineMasterBadge.textContent = '元の改行を維持中';
+                    newlineMasterBadge.style.color = '#fbbf24';
+                    newlineSubGroup.classList.add('bypassed');
+                    breakWordsCard.classList.add('bypassed');
+                }
+
+                breakWordsBadge.textContent = settings.enableBreakWords ? 'ON' : 'OFF';
+                breakWordsBadge.style.color = settings.enableBreakWords ? '#6ee7b7' : '#94a3b8';
+
+                replaceBadge.textContent = settings.enableReplace ? 'ON' : 'OFF';
+                replaceBadge.style.color = settings.enableReplace ? '#6ee7b7' : '#94a3b8';
+            }
+
+            function escapeRegExp(str) {
+                return str.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+            }
+
+            // 全角英数字・ダイス記号の半角化
+            function convertToHalfWidth(str) {
+                const keepFull = '！？（）「」『』【】・：；、。';
+                return str.replace(/[！-～]/g, function (ch) {
+                    if (keepFull.indexOf(ch) !== -1) return ch;
+                    return String.fromCharCode(ch.charCodeAt(0) - 0xFEE0);
+                });
+            }
+
+            /**
+             * 文章整形パイプライン
+             */
+            function formatText(raw) {
+                if (!raw) return '';
+
+                // 改行コードの統一（\r\n / \r -> \n）
+                let text = raw.replace(/\r\n/g, '\n').replace(/\r/g, '\n');
+
+                // 【改行整形マスターがONの場合のみ】改行の除去・挿入処理を実行
+                if (settings.enableNewlineFormat) {
+                    // 1. 各行前後の不要な空白トリム
+                    text = text.split('\n').map(function (line) {
+                        return line.trim();
+                    }).join('\n');
+
+                    // 空行（2連続以上の改行）を一旦保護（段落区切り用）
+                    const BLANK_TOKEN = '\uE000BLANK\uE000';
+                    text = text.replace(/\n{2,}/g, BLANK_TOKEN);
+
+                    // 2. 元の「。」改行の保護
+                    const KEEP_BR = '\uE000KEEP_BR\uE000';
+                    if (settings.keepPeriodNewline) {
+                        text = text.replace(/([。｡]+[」』）\]】》〉\)"']*)\n+/g, '$1' + KEEP_BR);
+                    }
+
+                    // 3. 保護されなかった文途中の改行をすべて除去して繋げる
+                    text = text.replace(/\n+/g, '');
+
+                    // 保護した改行を復元
+                    text = text.split(KEEP_BR).join('\n');
+                    text = text.split(BLANK_TOKEN).join('\n\n');
+
+                    // 4. 指定単語・見出しの後に改行
+                    if (settings.enableBreakWords) {
+                        if (settings.allBracketsNewline) {
+                            text = text.replace(/(【[^】]+】)(?!\n)/g, '$1\n');
+                        }
+                        breakWords.forEach(function (item) {
+                            if (item.enabled && item.word !== '') {
+                                const re = new RegExp('(' + escapeRegExp(item.word) + ')(?!\\n)', 'g');
+                                text = text.replace(re, '$1\n');
+                            }
+                        });
+                    }
+
+                    // 5. 箇条書きの自動改行
+                    if (settings.bulletNewline) {
+                        text = text.replace(/([^\n])([●■◆▶▪◇])/g, '$1\n$2');
+                        text = text.replace(/([】」』）\]》〉、。])([・･])/g, '$1\n$2');
+                        text = text.split('\n').map(function (line) {
+                            if (/^[・･]/.test(line)) {
+                                return line.charAt(0) + line.slice(1).replace(/([・･])/g, '\n$1');
+                            }
+                            return line;
+                        }).join('\n');
+                    }
+
+                    // 6. セリフ「」の前後で改行
+                    if (settings.quoteNewline) {
+                        text = text.replace(/([^\n「『])([「『])/g, '$1\n$2');
+                        text = text.replace(/([」』])([^\n」』])/g, '$1\n$2');
+                    }
+
+                    // 連続しすぎた改行や末尾改行の整理
+                    text = text.replace(/\n{3,}/g, '\n\n').replace(/\n+$/g, '');
+                }
+
+                // --- 以下は改行整形がOFFでも常に適用されるテキスト変換処理 ---
+
+                // 余分な連続スペースの削除
+                if (settings.cleanSpaces) {
+                    text = text.replace(/　+/g, '');
+                    text = text.replace(/([^\x00-\x7F\n]) +/g, '$1');
+                    text = text.replace(/ +([^\x00-\x7F\n])/g, '$1');
+                }
+
+                // ダイス・英数字の半角変換
+                if (settings.halfWidth) {
+                    text = convertToHalfWidth(text);
+                }
+
+                // 単語の自動置換辞書を適用
+                if (settings.enableReplace) {
+                    rules.forEach(function (rule) {
+                        if (rule.enabled && rule.from !== '') {
+                            const re = new RegExp(escapeRegExp(rule.from), 'g');
+                            text = text.replace(re, rule.to);
+                        }
+                    });
+                }
+
+                return text;
+            }
+
+            function update(triggerAutoCopy) {
+                const raw = inputText.value;
+                inputCount.textContent = raw.length.toLocaleString();
+
+                const result = formatText(raw);
+                outputText.value = result;
+
+                outputCount.textContent = result.length.toLocaleString();
+                outputLines.textContent = result ? result.split('\n').length.toLocaleString() : '0';
+
+                if (triggerAutoCopy && settings.autoCopy && result.trim().length > 0) {
+                    copyOutput('整形して自動コピーしました！');
+                }
+            }
+
+            function showToast(msg) {
+                toastMsg.textContent = msg;
+                toast.classList.add('show');
+                if (toastTimer) clearTimeout(toastTimer);
+                toastTimer = setTimeout(function () {
+                    toast.classList.remove('show');
+                }, 2200);
+            }
+
+            function copyOutput(customMsg) {
+                const val = outputText.value;
+                if (!val) {
+                    showToast('コピーする文章がありません');
+                    return;
+                }
+
+                outputText.select();
+                outputText.setSelectionRange(0, 99999);
+
+                let ok = false;
+                try {
+                    ok = document.execCommand('copy');
+                } catch (e) {
+                    ok = false;
+                }
+
+                if (window.getSelection) {
+                    window.getSelection().removeAllRanges();
+                }
+
+                if (ok) {
+                    showToast(customMsg || 'クリップボードにコピーしました！');
+                } else if (navigator.clipboard && navigator.clipboard.writeText) {
+                    navigator.clipboard.writeText(val).then(function () {
+                        showToast(customMsg || 'クリップボードにコピーしました！');
+                    });
+                }
+            }
+
+            function escapeHtml(s) {
+                return s.replace(/&/g, '&amp;')
+                        .replace(/</g, '&lt;')
+                        .replace(/>/g, '&gt;')
+                        .replace(/"/g, '&quot;');
+            }
+
+            // 指定単語改行リストの描画
+            function renderBreakWords() {
+                breakWordsList.innerHTML = '';
+                if (breakWords.length === 0) {
+                    breakWordsList.innerHTML = '<div style="text-align:center; padding:12px; color:#64748b; font-size:0.78rem;">登録単語がありません</div>';
+                    return;
+                }
+
+                breakWords.forEach(function (item, idx) {
+                    const row = document.createElement('div');
+                    row.className = 'list-row' + ((!item.enabled || !settings.enableBreakWords) ? ' disabled' : '');
+                    row.innerHTML =
+                        '<div class="list-row-left">' +
+                            '<input type="checkbox" ' + (item.enabled ? 'checked' : '') + ' data-idx="' + idx + '" class="bw-chk" style="width:15px; height:15px; accent-color:#3b82f6; cursor:pointer;">' +
+                            '<span class="word-pill break" title="' + escapeHtml(item.word) + '">' + escapeHtml(item.word) + '</span>' +
+                            '<span style="color:#64748b; font-size:0.74rem;">の後に改行</span>' +
+                        '</div>' +
+                        '<button type="button" class="icon-btn bw-del" data-idx="' + idx + '" title="削除">✕</button>';
+                    breakWordsList.appendChild(row);
+                });
+
+                breakWordsList.querySelectorAll('.bw-chk').forEach(function (chk) {
+                    chk.addEventListener('change', function (e) {
+                        const i = Number(e.target.dataset.idx);
+                        breakWords[i].enabled = e.target.checked;
+                        saveStorage();
+                        renderBreakWords();
+                        update(false);
+                    });
+                });
+
+                breakWordsList.querySelectorAll('.bw-del').forEach(function (btn) {
+                    btn.addEventListener('click', function (e) {
+                        const i = Number(e.currentTarget.dataset.idx);
+                        breakWords.splice(i, 1);
+                        saveStorage();
+                        renderBreakWords();
+                        update(false);
+                    });
+                });
+            }
+
+            // 置換辞書リストの描画
+            function renderRules() {
+                rulesList.innerHTML = '';
+                if (rules.length === 0) {
+                    rulesList.innerHTML = '<div style="text-align:center; padding:12px; color:#64748b; font-size:0.78rem;">置換ルールがありません</div>';
+                    return;
+                }
+
+                rules.forEach(function (rule, idx) {
+                    const row = document.createElement('div');
+                    row.className = 'list-row' + ((!rule.enabled || !settings.enableReplace) ? ' disabled' : '');
+                    row.innerHTML =
+                        '<div class="list-row-left">' +
+                            '<input type="checkbox" ' + (rule.enabled ? 'checked' : '') + ' data-idx="' + idx + '" class="rule-chk" style="width:15px; height:15px; accent-color:#10b981; cursor:pointer;">' +
+                            '<span class="word-pill" title="' + escapeHtml(rule.from) + '">' + escapeHtml(rule.from) + '</span>' +
+                            '<span style="color:#64748b;">→</span>' +
+                            '<span class="word-pill to" title="' + escapeHtml(rule.to) + '">' + (rule.to === '' ? '(削除)' : escapeHtml(rule.to)) + '</span>' +
+                        '</div>' +
+                        '<button type="button" class="icon-btn rule-del" data-idx="' + idx + '" title="削除">✕</button>';
+                    rulesList.appendChild(row);
+                });
+
+                rulesList.querySelectorAll('.rule-chk').forEach(function (chk) {
+                    chk.addEventListener('change', function (e) {
+                        const i = Number(e.target.dataset.idx);
+                        rules[i].enabled = e.target.checked;
+                        saveStorage();
+                        renderRules();
+                        update(false);
+                    });
+                });
+
+                rulesList.querySelectorAll('.rule-del').forEach(function (btn) {
+                    btn.addEventListener('click', function (e) {
+                        const i = Number(e.currentTarget.dataset.idx);
+                        rules.splice(i, 1);
+                        saveStorage();
+                        renderRules();
+                        update(false);
+                    });
+                });
+            }
+
+            // イベント設定
+            inputText.addEventListener('input', function () {
+                update(false);
+            });
+
+            inputText.addEventListener('paste', function () {
+                setTimeout(function () {
+                    update(true);
+                }, 0);
+            });
+
+            outputWrapper.addEventListener('click', function () {
+                copyOutput();
+            });
+
+            btnCopy.addEventListener('click', function (e) {
+                e.stopPropagation();
+                copyOutput();
+            });
+
+            btnClear.addEventListener('click', function () {
+                inputText.value = '';
+                update(false);
+                inputText.focus();
+            });
+
+            btnPaste.addEventListener('click', function () {
+                if (navigator.clipboard && navigator.clipboard.readText) {
+                    navigator.clipboard.readText().then(function (txt) {
+                        inputText.value = txt;
+                        update(true);
+                    }).catch(function () {
+                        inputText.focus();
+                        showToast('入力欄に貼り付け(Ctrl+V)してください');
+                    });
+                } else {
+                    inputText.focus();
+                    showToast('入力欄に貼り付け(Ctrl+V)してください');
+                }
+            });
+
+            btnSample.addEventListener('click', function () {
+                inputText.value = sampleScenarioText;
+                update(false);
+                showToast('サンプル文章を入力しました');
+            });
+
+            // スイッチ類の変更監視
+            optEnableNewlineFormat.addEventListener('change', function (e) {
+                settings.enableNewlineFormat = e.target.checked;
+                syncUI();
+                saveStorage();
+                update(false);
+            });
+
+            [
+                [optKeepPeriodNewline, 'keepPeriodNewline'],
+                [optBulletNewline, 'bulletNewline'],
+                [optHalfWidth, 'halfWidth'],
+                [optCleanSpaces, 'cleanSpaces'],
+                [optQuoteNewline, 'quoteNewline'],
+                [optAllBracketsNewline, 'allBracketsNewline'],
+                [optAutoCopy, 'autoCopy']
+            ].forEach(function (pair) {
+                pair[0].addEventListener('change', function (e) {
+                    settings[pair[1]] = e.target.checked;
+                    saveStorage();
+                    update(false);
+                });
+            });
+
+            optEnableBreakWords.addEventListener('change', function (e) {
+                settings.enableBreakWords = e.target.checked;
+                syncUI();
+                saveStorage();
+                renderBreakWords();
+                update(false);
+            });
+
+            optEnableReplace.addEventListener('change', function (e) {
+                settings.enableReplace = e.target.checked;
+                syncUI();
+                saveStorage();
+                renderRules();
+                update(false);
+            });
+
+            // 指定単語改行の追加・リセット
+            addBreakWordForm.addEventListener('submit', function (e) {
+                e.preventDefault();
+                const w = breakWordInput.value.trim();
+                if (!w) {
+                    showToast('改行する単語を入力してください');
+                    breakWordInput.focus();
+                    return;
+                }
+                breakWords.push({
+                    id: 'bw_' + Date.now(),
+                    word: w,
+                    enabled: true
+                });
+                breakWordInput.value = '';
+                saveStorage();
+                renderBreakWords();
+                update(false);
+            });
+
+            btnResetBreakWords.addEventListener('click', function () {
+                breakWords = JSON.parse(JSON.stringify(defaultBreakWords));
+                saveStorage();
+                renderBreakWords();
+                update(false);
+                showToast('見出し改行リストを初期値に戻しました');
+            });
+
+            // 置換ルールの追加・プリセット・リセット
+            addRuleForm.addEventListener('submit', function (e) {
+                e.preventDefault();
+                const fromVal = ruleFrom.value;
+                const toVal = ruleTo.value;
+                if (!fromVal) {
+                    showToast('「置換前」の単語を入力してください');
+                    ruleFrom.focus();
+                    return;
+                }
+                rules.push({
+                    id: 'r_' + Date.now(),
+                    from: fromVal,
+                    to: toVal,
+                    enabled: true
+                });
+                ruleFrom.value = '';
+                ruleTo.value = '';
+                saveStorage();
+                renderRules();
+                update(false);
+            });
+
+            function addPresetRules(items) {
+                let count = 0;
+                items.forEach(function (item) {
+                    const exists = rules.some(function (r) {
+                        return r.from === item.from && r.to === item.to;
+                    });
+                    if (!exists) {
+                        rules.push({
+                            id: 'r_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+                            from: item.from,
+                            to: item.to,
+                            enabled: true
+                        });
+                        count++;
+                    }
+                });
+                if (count > 0) {
+                    saveStorage();
+                    renderRules();
+                    update(false);
+                    showToast('プリセットを追加しました');
+                } else {
+                    showToast('すでに登録済みです');
+                }
+            }
+
+            btnPresetFirstPerson.addEventListener('click', function () {
+                addPresetRules([
+                    { from: '私', to: '僕' },
+                    { from: 'わたし', to: 'ぼく' }
+                ]);
+            });
+
+            btnPresetTrpg.addEventListener('click', function () {
+                addPresetRules([
+                    { from: '探索者', to: 'PC' },
+                    { from: '＜', to: '【' },
+                    { from: '＞', to: '】' }
+                ]);
+            });
+
+            btnResetRules.addEventListener('click', function () {
+                rules = JSON.parse(JSON.stringify(defaultRules));
+                saveStorage();
+                renderRules();
+                update(false);
+                showToast('置換辞書を初期値に戻しました');
+            });
+
+            // 初期化
+            loadStorage();
+            syncUI();
+            renderBreakWords();
+            renderRules();
+            inputText.value = sampleScenarioText;
+            update(false);
+        })();
+    </script>
+</body>
+</html>
